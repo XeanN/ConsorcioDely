@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { sql } from "@/lib/db";
+import { getSite } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -10,11 +10,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/quienes-somos/historia" },
 };
 
-type Row = { key: string; value: string };
 
 export default async function HistoriaPage() {
-  const rows = (await sql()`SELECT key, value FROM content_blocks WHERE key = 'quienes_somos' LIMIT 1`) as Row[];
-  const texto = rows[0]?.value ?? "Consorcio Dely S.A.C. es una empresa peruana dedicada a la fabricación, envasado y comercialización de abarrotes desde el 2004.";
+  const { content } = await getSite();
+  const texto = content.quienes_somos ?? "Consorcio Dely S.A.C. es una empresa peruana dedicada a la fabricación, envasado y comercialización de abarrotes desde el 2004.";
 
   return (
     <div>

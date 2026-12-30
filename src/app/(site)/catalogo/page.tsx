@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CatalogFilter } from "@/components/site/CatalogFilter";
-import { sql } from "@/lib/db";
 import { publicUrlFor } from "@/lib/media";
+import { getCatalog } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
@@ -13,48 +13,20 @@ export const metadata: Metadata = {
   alternates: { canonical: "/catalogo" },
 };
 
-type CategoryRow = { id: string; name: string; slug: string };
-type ProductRow = {
-  id: string;
-  name: string;
-  slug: string;
-  categoryId: string;
-  categoryName: string;
-  categorySlug: string;
-  brandName: string;
-  r2Key: string | null;
-};
-
 export default async function CatalogPage() {
   // Solo categorías con al menos un producto activo — evita links/pills a
   // páginas vacías mientras el catálogo todavía no tiene todas las fotos y
   // datos reales de los demás rubros cargados.
-  const categories = (await sql()`
-    SELECT c.id, c.name, c.slug, count(p.id)::int as count
-    FROM categories c
-    JOIN products p ON p."categoryId" = c.id AND p.active = true
-    GROUP BY c.id, c.name, c.slug, c.position
-    ORDER BY c.position ASC
-  `) as (CategoryRow & { count: number })[];
-
-  const products = (await sql()`
-    SELECT
-      p.id, p.name, p.slug,
-      p."categoryId",
-      c.name as "categoryName",
-      c.slug as "categorySlug",
-      b.name as "brandName",
-      m."r2Key" as "r2Key"
-    FROM products p
-    JOIN categories c ON c.id = p."categoryId"
-    JOIN brands b ON b.id = p."brandId"
-    LEFT JOIN media m ON m.id = p."mediaId"
-    WHERE p.active = true
-    ORDER BY c.position ASC, p.position ASC
-  `) as ProductRow[];
+  const { categories, products } = await getCatalog();
 
   const mapped = products.map((p) => ({
-    ...p,
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    categoryId: p.categoryId,
+    categoryName: p.categoryName,
+    categorySlug: p.categorySlug,
+    brandName: p.brandName,
     imageUrl: p.r2Key ? publicUrlFor(p.r2Key) : null,
   }));
 

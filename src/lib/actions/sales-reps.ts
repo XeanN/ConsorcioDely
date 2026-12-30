@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { SITE_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { newId } from "@/lib/id";
@@ -60,6 +61,7 @@ export async function createSalesRep(
     throw err;
   }
 
+  updateTag(SITE_TAG);
   revalidatePath("/admin/ejecutivas");
   redirect("/admin/ejecutivas");
 }
@@ -88,6 +90,7 @@ export async function updateSalesRep(
     throw err;
   }
 
+  updateTag(SITE_TAG);
   revalidatePath("/admin/ejecutivas");
   redirect("/admin/ejecutivas");
 }
@@ -95,11 +98,13 @@ export async function updateSalesRep(
 export async function deleteSalesRep(id: string) {
   await getSession();
   await sql()`DELETE FROM sales_reps WHERE id = ${id}`;
+  updateTag(SITE_TAG);
   revalidatePath("/admin/ejecutivas");
 }
 
 export async function toggleSalesRepActive(id: string, active: boolean) {
   await getSession();
   await sql()`UPDATE sales_reps SET active = ${active} WHERE id = ${id}`;
+  updateTag(SITE_TAG);
   revalidatePath("/admin/ejecutivas");
 }

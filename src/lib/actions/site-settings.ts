@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 
+import { SITE_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
 import { getSession } from "@/lib/session";
 
@@ -59,6 +60,7 @@ export async function updateSocialLinks(
       "updatedAt" = now()
   `;
 
+  updateTag(SITE_TAG);
   revalidatePath("/admin/redes-sociales");
   revalidatePath("/", "layout");
   return {};

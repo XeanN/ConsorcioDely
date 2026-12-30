@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { sql } from "@/lib/db";
+import { getSite } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Nuestra Tienda - Consorcio Dely" };
 
-type Row = { email: string | null; address: string | null; legalName: string | null; ruc: string | null };
 
 const TIENDAS = [
   {
@@ -59,7 +58,7 @@ const STORE_STAFF = [
 ];
 
 export default async function PresenciaPage() {
-  const [s] = (await sql()`SELECT email, address, "legalName", ruc FROM site_settings WHERE id = 1 LIMIT 1`) as Row[];
+  const { settings: s } = await getSite();
 
   return (
     <div>

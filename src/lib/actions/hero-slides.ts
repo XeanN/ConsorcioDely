@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
+import { SITE_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
 import { heroSlidesSchema, HERO_SLIDES_CONTENT_KEY } from "@/lib/hero-slides";
 import { newId } from "@/lib/id";
@@ -44,6 +45,7 @@ export async function updateHeroSlides(
       "updatedAt" = now()
   `;
 
+  updateTag(SITE_TAG);
   revalidatePath("/");
   revalidatePath("/admin/hero");
   return { success: true };

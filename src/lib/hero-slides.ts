@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { sql } from "@/lib/db";
 import { publicUrlFor } from "@/lib/media";
+import { getSite } from "@/lib/public-data";
 
 // Carrusel del hero del home, editable desde /admin/hero. Se guarda en
 // content_blocks (key = 'hero_slides', type = 'json') en vez de una tabla
@@ -48,19 +48,16 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
   },
 ];
 
-type ContentBlockRow = { value: string };
-
 // Nunca lanza -- si la fila no existe, el JSON es inválido o el array
 // queda vacío después de validar, el sitio sigue mostrando el hero por
 // defecto en vez de romperse.
 export async function getHeroSlides(): Promise<HeroSlide[]> {
   try {
-    const [row] = (await sql()`
-      SELECT value FROM content_blocks WHERE key = ${HERO_SLIDES_CONTENT_KEY} LIMIT 1
-    `) as ContentBlockRow[];
-    if (!row?.value) return DEFAULT_HERO_SLIDES;
+    const { content } = await getSite();
+    const value = content[HERO_SLIDES_CONTENT_KEY];
+    if (!value) return DEFAULT_HERO_SLIDES;
 
-    const parsed = heroSlidesSchema.safeParse(JSON.parse(row.value));
+    const parsed = heroSlidesSchema.safeParse(JSON.parse(value));
     if (!parsed.success || parsed.data.length === 0) return DEFAULT_HERO_SLIDES;
 
     return parsed.data.map((slide) => ({ ...slide, src: publicUrlFor(slide.src) }));

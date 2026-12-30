@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { StoreHeroSlider } from "@/components/site/StoreHeroSlider";
-import { sql } from "@/lib/db";
+import { getSite } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
@@ -11,14 +11,6 @@ export const metadata: Metadata = {
   title: "Quiénes somos",
   description: "Empresa peruana dedicada a la fabricación, envasado y comercialización de abarrotes.",
   alternates: { canonical: "/quienes-somos" },
-};
-
-type ContentBlockRow = { key: string; value: string };
-type SiteSettingRow = {
-  email: string | null;
-  address: string | null;
-  legalName: string | null;
-  ruc: string | null;
 };
 
 const IMGS = {
@@ -36,17 +28,9 @@ const IMGS = {
 };
 
 export default async function AboutPage() {
-  const rows = (await sql()`
-    SELECT key, value FROM content_blocks
-    WHERE key IN ('quienes_somos', 'responsabilidad_social')
-  `) as ContentBlockRow[];
-
-  const [settings] = (await sql()`
-    SELECT email, address, "legalName", ruc FROM site_settings WHERE id = 1 LIMIT 1
-  `) as SiteSettingRow[];
-
-  const quienesSomos = rows.find((r) => r.key === "quienes_somos")?.value;
-  const responsabilidadSocial = rows.find((r) => r.key === "responsabilidad_social")?.value;
+  const { settings, content } = await getSite();
+  const quienesSomos = content.quienes_somos;
+  const responsabilidadSocial = content.responsabilidad_social;
 
   return (
     <div>

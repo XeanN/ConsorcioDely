@@ -1,6 +1,6 @@
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
-import { sql } from "@/lib/db";
+import { getSite } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
@@ -10,17 +10,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/legal" },
 };
 
-type SiteSettingRow = {
-  legalName: string | null;
-  ruc: string | null;
-  fiscalAddress: string | null;
-  complaintsBookUrl: string | null;
-};
-
 export default async function LegalPage() {
-  const [settings] = (await sql()`
-    SELECT "legalName", ruc, "fiscalAddress", "complaintsBookUrl" FROM site_settings WHERE id = 1 LIMIT 1
-  `) as SiteSettingRow[];
+  const { settings } = await getSite();
 
   return (
     <div className="bg-neutral-50/50 py-12 sm:py-16">

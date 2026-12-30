@@ -3,7 +3,7 @@ import Image from "next/image";
 
 import { ContactForm } from "@/components/site/ContactForm";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
-import { sql } from "@/lib/db";
+import { getSite } from "@/lib/public-data";
 import { buildQuoteMessage, getActiveQuotePhones } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
@@ -14,19 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contacto" },
 };
 
-type SiteSettingRow = {
-  phone: string | null;
-  contactPhone: string | null;
-  email: string | null;
-  address: string | null;
-  legalName: string | null;
-  ruc: string | null;
-};
-
 export default async function ContactPage() {
-  const [settings] = (await sql()`
-    SELECT phone, "contactPhone", email, address, "legalName", ruc FROM site_settings WHERE id = 1 LIMIT 1
-  `) as SiteSettingRow[];
+  const { settings } = await getSite();
 
   const quotePhones = await getActiveQuotePhones();
 

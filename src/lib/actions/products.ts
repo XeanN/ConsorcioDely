@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { CATALOG_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { newId } from "@/lib/id";
@@ -112,6 +113,7 @@ export async function createProduct(
     throw err;
   }
 
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin/productos");
   redirect(`/admin/productos/${id}`);
 }
@@ -158,6 +160,7 @@ export async function updateProduct(
     throw err;
   }
 
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin/productos");
   revalidatePath(`/admin/productos/${id}`);
   redirect("/admin/productos");
@@ -166,11 +169,13 @@ export async function updateProduct(
 export async function deleteProduct(id: string) {
   await getSession();
   await sql()`DELETE FROM products WHERE id = ${id}`;
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin/productos");
 }
 
 export async function toggleProductActive(id: string, active: boolean) {
   await getSession();
   await sql()`UPDATE products SET active = ${active}, "updatedAt" = now() WHERE id = ${id}`;
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin/productos");
 }

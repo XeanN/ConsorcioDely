@@ -1,69 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 
 import { ProductGallery } from "@/components/site/ProductGallery";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
-import { sql } from "@/lib/db";
 import { publicUrlFor } from "@/lib/media";
 import { getProductImages } from "@/lib/product-gallery";
+import { getCatalog } from "@/lib/public-data";
 import { isProductOutOfStock } from "@/lib/stock";
 import { buildQuoteMessage, getActiveQuotePhones, PAE_QUOTE_PHONES } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
-type NutritionRow = { label: string; value: string; per100g?: string; dailyValue?: string };
-
-type ProductDetail = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  categoryId: string;
-  categoryName: string;
-  categorySlug: string;
-  brandName: string;
-  sku: string | null;
-  packSize: string | null;
-  r2Key: string | null;
-  nutritionServingSize: string | null;
-  nutritionServingsPerContainer: string | null;
-  nutritionFacts: NutritionRow[] | null;
-};
-
-type VariantRow = {
-  id: string;
-  presentation: string | null;
-  weight: string;
-  packSize: string | null;
-  sku: string | null;
-  r2Key: string | null;
-};
-
-type RelatedProduct = {
-  id: string;
-  name: string;
-  slug: string;
-  r2Key: string | null;
-};
-
 const PLACEHOLDER_IMG = "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80";
 
-const getProduct = cache(async (slug: string) => {
-  const [product] = (await sql()`
-    SELECT p.id, p.name, p.slug, p.description, p."categoryId", c.name as "categoryName", c.slug as "categorySlug", b.name as "brandName", m."r2Key" as "r2Key",
-      p.sku, p."packSize",
-      p."nutritionServingSize", p."nutritionServingsPerContainer", p."nutritionFacts"
-    FROM products p
-    JOIN categories c ON c.id = p."categoryId"
-    JOIN brands b ON b.id = p."brandId"
-    LEFT JOIN media m ON m.id = p."mediaId"
-    WHERE p.slug = ${slug} AND p.active = true
-    LIMIT 1
-  `) as ProductDetail[];
-  return product ?? null;
-});
+async function getProduct(slug: string) {
+  const { products } = await getCatalog();
+  return products.find((p) => p.slug === slug) ?? null;
+}
 
 export async function generateMetadata({
   params,
@@ -102,22 +56,12 @@ export default async function ProductPage({
     notFound();
   }
 
-  const variants = (await sql()`
-    SELECT v.id, v.presentation, v.weight, v."packSize", v.sku, m."r2Key" as "r2Key"
-    FROM variants v
-    LEFT JOIN media m ON m.id = v."mediaId"
-    WHERE v."productId" = ${product.id} AND v.active = true
-    ORDER BY v.position ASC
-  `) as VariantRow[];
+  const catalog = await getCatalog();
+  const variants = catalog.variants.filter((v) => v.productId === product.id);
 
-  const related = (await sql()`
-    SELECT p.id, p.name, p.slug, m."r2Key" as "r2Key"
-    FROM products p
-    LEFT JOIN media m ON m.id = p."mediaId"
-    WHERE p."categoryId" = ${product.categoryId} AND p.id != ${product.id} AND p.active = true
-    ORDER BY p.position ASC
-    LIMIT 4
-  `) as RelatedProduct[];
+  const related = catalog.products
+    .filter((p) => p.categoryId === product.categoryId && p.id !== product.id)
+    .slice(0, 4);
 
   // Productos de la categoría PAE usan la línea dedicada (asesora
   // Lilianny), no el pool general de ventas que rota entre ejecutivas.

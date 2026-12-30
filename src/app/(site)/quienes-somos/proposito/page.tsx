@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { sql } from "@/lib/db";
+import { getSite } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -10,11 +10,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/quienes-somos/proposito" },
 };
 
-type Row = { key: string; value: string };
 
 export default async function PropositoPage() {
-  const rows = (await sql()`SELECT key, value FROM content_blocks WHERE key = 'responsabilidad_social' LIMIT 1`) as Row[];
-  const texto = rows[0]?.value ?? "Creemos que el crecimiento de cada bodeguero, mayorista y minorista del Perú es también nuestro crecimiento.";
+  const { content } = await getSite();
+  const texto = content.responsabilidad_social ?? "Creemos que el crecimiento de cada bodeguero, mayorista y minorista del Perú es también nuestro crecimiento.";
 
   return (
     <div>

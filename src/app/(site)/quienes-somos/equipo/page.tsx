@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { sql } from "@/lib/db";
+import { getSite } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Nuestro Equipo - Consorcio Dely" };
 
-type Row = { email: string | null };
 
 const TEAM_MEMBERS = [
   {
@@ -78,7 +77,7 @@ const TEAM_MEMBERS = [
 ];
 
 export default async function EquipoPage() {
-  const [s] = (await sql()`SELECT email FROM site_settings WHERE id = 1 LIMIT 1`) as Row[];
+  const { settings: s } = await getSite();
 
   return (
     <div>

@@ -1,28 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { sql } from "@/lib/db";
-
-type SiteSettingRow = {
-  legalName: string | null;
-  ruc: string | null;
-  fiscalAddress: string | null;
-  phone: string | null;
-  email: string | null;
-  facebookUrl: string | null;
-  instagramUrl: string | null;
-  twitterUrl: string | null;
-  tiktokUrl: string | null;
-  youtubeUrl: string | null;
-  complaintsBookUrl: string | null;
-};
+import { getSite } from "@/lib/public-data";
 
 export async function Footer() {
-  const [settings] = (await sql()`
-    SELECT "legalName", ruc, "fiscalAddress", phone, email,
-      "facebookUrl", "instagramUrl", "twitterUrl", "tiktokUrl", "youtubeUrl", "complaintsBookUrl"
-    FROM site_settings WHERE id = 1 LIMIT 1
-  `) as SiteSettingRow[];
+  const { settings } = await getSite();
 
   const hasSocial =
     settings?.facebookUrl ||

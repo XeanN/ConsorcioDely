@@ -19,6 +19,22 @@
     {
       "binding": "MEDIA_BUCKET",
       "bucket_name": "consorciodely-media"
+    },
+    // Caché de datos de la web. Va en un bucket aparte y privado:
+    // consorciodely-media es de lectura pública.
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "consorciodely-cache"
+    }
+  ],
+  // Marca cuándo se renovó cada etiqueta del caché. La tabla la crea sola
+  // `opennextjs-cloudflare deploy`; la base se crea una única vez con
+  // `wrangler d1 create consorciodely-cache-tags` y su id va acá.
+  "d1_databases": [
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "consorciodely-cache-tags",
+      "database_id": "PENDIENTE_CREAR_D1"
     }
   ],
   // URL pública del bucket (R2 -> Public Access -> dominio *.r2.dev). No es

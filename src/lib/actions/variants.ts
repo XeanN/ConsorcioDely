@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 
+import { CATALOG_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { newId } from "@/lib/id";
@@ -53,6 +54,7 @@ export async function createVariant(
     )
   `;
 
+  updateTag(CATALOG_TAG);
   revalidatePath(`/admin/productos/${parsed.data.productId}`);
   return {};
 }
@@ -60,11 +62,13 @@ export async function createVariant(
 export async function deleteVariant(id: string, productId: string) {
   await getSession();
   await sql()`DELETE FROM variants WHERE id = ${id}`;
+  updateTag(CATALOG_TAG);
   revalidatePath(`/admin/productos/${productId}`);
 }
 
 export async function toggleVariantActive(id: string, productId: string, active: boolean) {
   await getSession();
   await sql()`UPDATE variants SET active = ${active}, "updatedAt" = now() WHERE id = ${id}`;
+  updateTag(CATALOG_TAG);
   revalidatePath(`/admin/productos/${productId}`);
 }

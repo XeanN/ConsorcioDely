@@ -71,6 +71,8 @@ src/
                                  CategoryCarousel, BrandWall, FloatingWhatsApp...
   lib/
     db.ts                    -> sql() — cliente de Neon para la app (sin Prisma)
+    public-data.ts           -> datos de la web pública, en caché (ver "Caché")
+    cache-tags.ts            -> etiquetas para renovar ese caché
     actions/                 -> Server Actions, un archivo por dominio
     category-images.ts       -> imagen de referencia por categoría (slug -> URL)
     session.ts, whatsapp.ts, media.ts, slug.ts, id.ts
@@ -272,6 +274,27 @@ CI corre en `ubuntu-latest` — **no intentes depurar un build fallido de
 Workers probando en tu máquina Windows**; confía en el resultado de GitHub
 Actions, o usa WSL2 si necesitas iterar localmente.
 
+## Caché
+
+Las páginas públicas no consultan Neon en cada visita: leen el catálogo y los
+datos del sitio desde un caché en R2 (`src/lib/public-data.ts`). Así la base
+puede quedarse apagada, que es lo que consume el plan gratis.
+
+- **Panel admin**: cada acción llama a `updateTag()` después de guardar, y el
+  cambio se ve en la siguiente visita. Toda acción nueva que modifique datos
+  públicos tiene que hacer lo mismo.
+- **Scripts o SQL directo**: no renuevan el caché. El cambio se ve al hacer
+  un deploy o, como máximo, a las 24 horas.
+
+Preparación (una sola vez, antes del primer deploy con caché):
+
+1. `pnpm exec wrangler d1 create consorciodely-cache-tags` y copiar el id a
+   `database_id` en `wrangler.jsonc`.
+2. `pnpm exec wrangler r2 bucket create consorciodely-cache` (sin acceso
+   público).
+3. Confirmar que el `CLOUDFLARE_API_TOKEN` de GitHub tenga permiso de edición
+   en D1 y en R2.
+
 ## Variables de entorno
 
 | Variable | Dónde se usa | Secreta |
@@ -318,6 +341,8 @@ para crear las propiedades: `consorciodely.digital@gmail.com`.
 - **Worker**: `consorciodely-web`
 - **R2**: bucket `consorciodely-media`, con acceso público habilitado
   (dominio `pub-*.r2.dev`)
+- **R2**: bucket `consorciodely-cache`, privado, para el caché de datos
+- **D1**: `consorciodely-cache-tags`, marca cuándo se renovó el caché
 - **Hyperdrive**: `consorciodely-db` — quedó creado pero **sin usar** (era
   para el driver `pg`, se reemplazó por `@neondatabase/serverless`; no
   cuesta nada dejarlo, se puede borrar sin afectar nada)

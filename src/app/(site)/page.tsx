@@ -5,15 +5,11 @@ import { BrandWall, type BrandItem } from "@/components/site/BrandWall";
 import { CategoryCarousel } from "@/components/site/CategoryCarousel";
 import { HomeHeroSlider } from "@/components/site/HomeHeroSlider";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
-import { sql } from "@/lib/db";
 import { getHeroSlides } from "@/lib/hero-slides";
+import { getCatalog, getSite } from "@/lib/public-data";
 import { buildQuoteMessage, getActiveQuotePhones } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
-
-type ContentBlockRow = { value: string };
-type CategoryRow = { id: string; name: string; slug: string };
-type SiteSettingRow = { address: string | null };
 
 const IMGS = {
   split1:   "/images/products/conservas-piramide-display.png",
@@ -28,17 +24,10 @@ const IMGS = {
 };
 
 export default async function HomePage() {
-  const [hero] = (await sql()`
-    SELECT value FROM content_blocks WHERE key = 'hero_title' LIMIT 1
-  `) as ContentBlockRow[];
-
-  // Solo categorías con al menos un producto activo (mismo criterio que /catalogo).
-  const categories = (await sql()`
-    SELECT c.id, c.name, c.slug
-    FROM categories c
-    WHERE EXISTS (SELECT 1 FROM products p WHERE p."categoryId" = c.id AND p.active = true)
-    ORDER BY c.position ASC
-  `) as CategoryRow[];
+  const [{ settings, content }, { categories, products, brands: allBrands }] = await Promise.all([
+    getSite(),
+    getCatalog(),
+  ]);
 
   // Muro de marcas: por ahora solo las que ya tienen foto real (no el
   // placeholder de stock generico) -- las demas quedan en la base sin
@@ -53,13 +42,9 @@ export default async function HomePage() {
     "sello-de-oro",
     "trome",
   ];
-  const realPhotoBrands = (await sql()`
-    SELECT b.id, b.name, b.slug, count(p.id) FILTER (WHERE p.active = true)::int as count
-    FROM brands b
-    LEFT JOIN products p ON p."brandId" = b.id
-    WHERE b.slug = ANY(${REAL_PHOTO_BRAND_SLUGS})
-    GROUP BY b.id, b.name, b.slug
-  `) as BrandItem[];
+  const realPhotoBrands: BrandItem[] = allBrands
+    .filter((b) => REAL_PHOTO_BRAND_SLUGS.includes(b.slug))
+    .map((b) => ({ ...b, count: products.filter((p) => p.brandId === b.id).length }));
 
   // "Mermelada Lenysol" y "Trome Jabón" son la misma marca que Lenysol y
   // Trome en la base (un solo registro, varias líneas de producto), pero
@@ -72,12 +57,8 @@ export default async function HomePage() {
     { id: "extra-trome-jabon", name: "Trome Jabón", slug: "trome-jabon", count: 0 },
   ].sort((a, b) => a.name.localeCompare(b.name));
 
-  const [settings] = (await sql()`
-    SELECT address FROM site_settings WHERE id = 1 LIMIT 1
-  `) as SiteSettingRow[];
-
   const quotePhones = await getActiveQuotePhones();
-  const heroTitle = hero?.value ?? "Crecemos Juntos";
+  const heroTitle = content.hero_title ?? "Crecemos Juntos";
   const heroSlides = await getHeroSlides();
 
   return (
