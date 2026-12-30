@@ -34,7 +34,7 @@
     {
       "binding": "NEXT_TAG_CACHE_D1",
       "database_name": "consorciodely-cache-tags",
-      "database_id": "PENDIENTE_CREAR_D1"
+      "database_id": "6bc02e0d-62f4-4990-be66-1c3e284c7e1c"
     }
   ],
   // URL pública del bucket (R2 -> Public Access -> dominio *.r2.dev). No es
