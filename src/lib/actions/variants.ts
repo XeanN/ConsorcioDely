@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { CATALOG_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireSession } from "@/lib/require-session";
 import { newId } from "@/lib/id";
 
 export type VariantFormState = { error?: string };
@@ -23,7 +23,7 @@ export async function createVariant(
   _prevState: VariantFormState,
   formData: FormData
 ): Promise<VariantFormState> {
-  await getSession();
+  await requireSession();
   const parsed = variantSchema.safeParse({
     productId: formData.get("productId"),
     presentation: formData.get("presentation") ?? "",
@@ -60,14 +60,14 @@ export async function createVariant(
 }
 
 export async function deleteVariant(id: string, productId: string) {
-  await getSession();
+  await requireSession();
   await sql()`DELETE FROM variants WHERE id = ${id}`;
   updateTag(CATALOG_TAG);
   revalidatePath(`/admin/productos/${productId}`);
 }
 
 export async function toggleVariantActive(id: string, productId: string, active: boolean) {
-  await getSession();
+  await requireSession();
   await sql()`UPDATE variants SET active = ${active}, "updatedAt" = now() WHERE id = ${id}`;
   updateTag(CATALOG_TAG);
   revalidatePath(`/admin/productos/${productId}`);

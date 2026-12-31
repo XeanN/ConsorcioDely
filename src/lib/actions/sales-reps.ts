@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { SITE_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireSession } from "@/lib/require-session";
 import { newId } from "@/lib/id";
 
 export type SalesRepFormState = { error?: string };
@@ -36,7 +36,7 @@ export async function createSalesRep(
   _prevState: SalesRepFormState,
   formData: FormData
 ): Promise<SalesRepFormState> {
-  await getSession();
+  await requireSession();
   const parsed = parseSalesRepForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -71,7 +71,7 @@ export async function updateSalesRep(
   _prevState: SalesRepFormState,
   formData: FormData
 ): Promise<SalesRepFormState> {
-  await getSession();
+  await requireSession();
   const parsed = parseSalesRepForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -96,14 +96,14 @@ export async function updateSalesRep(
 }
 
 export async function deleteSalesRep(id: string) {
-  await getSession();
+  await requireSession();
   await sql()`DELETE FROM sales_reps WHERE id = ${id}`;
   updateTag(SITE_TAG);
   revalidatePath("/admin/ejecutivas");
 }
 
 export async function toggleSalesRepActive(id: string, active: boolean) {
-  await getSession();
+  await requireSession();
   await sql()`UPDATE sales_reps SET active = ${active} WHERE id = ${id}`;
   updateTag(SITE_TAG);
   revalidatePath("/admin/ejecutivas");

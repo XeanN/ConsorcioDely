@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { CATALOG_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireSession } from "@/lib/require-session";
 import { newId } from "@/lib/id";
 import { slugify } from "@/lib/slug";
 
@@ -69,7 +69,7 @@ export async function createProduct(
   _prevState: ProductFormState,
   formData: FormData
 ): Promise<ProductFormState> {
-  await getSession();
+  await requireSession();
   const parsed = parseProductForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -123,7 +123,7 @@ export async function updateProduct(
   _prevState: ProductFormState,
   formData: FormData
 ): Promise<ProductFormState> {
-  await getSession();
+  await requireSession();
   const parsed = parseProductForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -167,14 +167,14 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(id: string) {
-  await getSession();
+  await requireSession();
   await sql()`DELETE FROM products WHERE id = ${id}`;
   updateTag(CATALOG_TAG);
   revalidatePath("/admin/productos");
 }
 
 export async function toggleProductActive(id: string, active: boolean) {
-  await getSession();
+  await requireSession();
   await sql()`UPDATE products SET active = ${active}, "updatedAt" = now() WHERE id = ${id}`;
   updateTag(CATALOG_TAG);
   revalidatePath("/admin/productos");

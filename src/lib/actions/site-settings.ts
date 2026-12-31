@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { SITE_TAG } from "@/lib/cache-tags";
 import { sql } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireSession } from "@/lib/require-session";
 
 export type SocialLinksFormState = { error?: string };
 
@@ -27,7 +27,7 @@ export async function updateSocialLinks(
   _prevState: SocialLinksFormState,
   formData: FormData
 ): Promise<SocialLinksFormState> {
-  await getSession();
+  await requireSession();
 
   const parsed = socialLinksSchema.safeParse({
     facebookUrl: formData.get("facebookUrl") ?? "",
